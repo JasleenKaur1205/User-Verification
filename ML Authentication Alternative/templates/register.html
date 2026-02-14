@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register - ML Authentication</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        label {
+            font-weight: bold;
+        }
+        .section {
+            margin-bottom: 20px;
+        }
+        video, canvas {
+            border: 1px solid #999;
+            width: 320px;
+            height: 240px;
+        }
+        .preview {
+            margin-top: 10px;
+        }
+        .status {
+            font-weight: bold;
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Register</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <p style="color: {{ 'green' if category == 'success' else 'red' }}">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="/register">
+        <div class="section">
+            <label>User ID:</label><br>
+            <input type="text" name="user_id" required><br><br>
+
+            <label>Password:</label><br>
+            <input type="password" name="password" required><br><br>
+
+            <label>Email:</label><br>
+            <input type="email" name="email" required><br><br>
+
+            <label>Phone:</label><br>
+            <input type="text" name="phone" required><br>
+        </div>
+
+        <div class="section">
+            <label>Secret Questions:</label><br>
+            {% for i in range(3) %}
+                <select name="selected_questions" required>
+                    <option value="">-- Select Question {{ i+1 }} --</option>
+                    {% for q in questions %}
+                        <option value="{{ q }}">{{ q }}</option>
+                    {% endfor %}
+                </select><br>
+                <input type="text" name="answers" placeholder="Answer {{ i+1 }}" required><br><br>
+            {% endfor %}
+        </div>
+
+        <div class="section">
+            <label>Face Capture:</label><br>
+            <video id="video" autoplay muted></video><br>
+            <button type="button" onclick="captureFace()">Capture Face</button>
+            <button type="button" onclick="recaptureFace()">Re-capture</button><br>
+
+            <div class="preview">
+                <canvas id="canvas" width="320" height="240"></canvas>
+                <p id="face-status" class="status"></p>
+            </div>
+
+            <input type="hidden" name="face_image_data" id="face_image_data">
+        </div>
+
+        <button type="submit">Register</button>
+    </form>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const context = canvas.getContext('2d');
+        const faceStatus = document.getElementById('face-status');
+
+        // Start webcam stream
+        window.onload = () => {
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => {
+                    video.srcObject = stream;
+                })
+                .catch(err => {
+                    console.error("Webcam access error:", err);
+                    faceStatus.textContent = "❌ Webcam access denied.";
+                });
+        };
+
+        function captureFace() {
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL("image/jpeg");
+            document.getElementById('face_image_data').value = dataUrl;
+            faceStatus.textContent = "✅ Face captured!";
+        }
+
+        function recaptureFace() {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('face_image_data').value = "";
+            faceStatus.textContent = "⏺️ Face re-capture required!";
+        }
+    </script>
+</body>
+</html>
